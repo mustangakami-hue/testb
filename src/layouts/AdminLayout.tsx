@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import { Menu, Bell, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import AdminSidebar from '../components/AdminSidebar';
+import AdminSidebar from '../components/admin/AdminSidebar';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 
 export default function AdminLayout() {

@@ -180,6 +180,16 @@ export default function Home() {
   return (
     <div className="home">
       <section className="hero">
+        <div className="hero-video-container">
+          <iframe
+            className="hero-video"
+            src="https://www.youtube.com/embed/5FVO3IHwIzw?autoplay=1&mute=1&controls=0&showinfo=0&modestbranding=1&rel=0"
+            title="Hero Video"
+            allow="autoplay; fullscreen; accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          ></iframe>
+        </div>
         <div className="hero-content">
           <h1>Find your next adventure</h1>
           <p>Discover unique stays and experiences around the world</p>

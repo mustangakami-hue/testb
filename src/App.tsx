@@ -2,9 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './context/AuthContext';
 import MainLayout from './layouts/MainLayout';
 import AuthLayout from './layouts/AuthLayout';
-import AdminLayout from './layouts/AdminLayout';
-import HostLayout from './layouts/HostLayout';
-import ClientLayout from './layouts/ClientLayout';
+import UserLayout from './layouts/UserLayout';
 import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 import Listings from './pages/Listings';
@@ -26,40 +24,25 @@ import Terms from './pages/Terms';
 import Hosting from './pages/Hosting';
 import Pricing from './pages/Pricing';
 import HostOnboarding from './pages/HostOnboarding';
+import HostDashboard from './pages/host/HostDashboard';
+import Experiences from './pages/Experiences';
+import ExperienceDetail from './pages/ExperienceDetail';
 import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminUsersPage from './pages/admin/AdminUsersPage';
-import AdminPropertiesPage from './pages/admin/AdminPropertiesPage';
-import AdminBookingsPage from './pages/admin/AdminBookingsPage';
-import AdminReviewsPage from './pages/admin/AdminReviewsPage';
+import AdminUsers from './pages/admin/AdminUsers';
+import AdminProperties from './pages/admin/AdminProperties';
+import AdminBookings from './pages/admin/AdminBookings';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
-import AdminSettings from './pages/admin/AdminSettings';
-import AdminPricingPlans from './pages/admin/AdminPricingPlans';
-import AdminPaymentsReports from './pages/admin/AdminPaymentsReports';
-import AdminPlatformSettings from './pages/admin/AdminPlatformSettings';
-import HostOverview from './pages/host/HostOverview';
-import HostProfile from './pages/host/HostProfile';
-import HostVerification from './pages/host/HostVerification';
-import HostListings from './pages/host/HostListings';
-import HostListingPricing from './pages/host/HostListingPricing';
-import HostSubscription from './pages/host/HostSubscription';
-import HostBillingHistory from './pages/host/HostBillingHistory';
-import HostBookings from './pages/host/HostBookings';
-import HostEarnings from './pages/host/HostEarnings';
-import HostReviews from './pages/host/HostReviews';
-import HostMessages from './pages/host/HostMessages';
-import HostSettings from './pages/host/HostSettings';
-import ClientOverview from './pages/client/ClientOverview';
-import ClientProfile from './pages/client/ClientProfile';
-import ClientSecurity from './pages/client/ClientSecurity';
-import ClientBookings from './pages/client/ClientBookings';
-import ClientPayments from './pages/client/ClientPayments';
-import ClientReviews from './pages/client/ClientReviews';
-import ClientMessages from './pages/client/ClientMessages';
-import CreateListing from './pages/CreateListing';
+import UserDashboard from './pages/pages FOR USER/Dashboard';
+import UserBookings from './pages/pages FOR USER/Bookings';
+import UserTrips from './pages/pages FOR USER/Trips';
+import UserFavorites from './pages/pages FOR USER/Favorites';
+import UserMessages from './pages/pages FOR USER/Messages';
+import UserProfile from './pages/pages FOR USER/Profile';
+import UserSettings from './pages/pages FOR USER/Settings';
 import './styles/global.css';
 import './styles/dashboard.css';
 
-function ProtectedRoute({ children, adminOnly = false, hostOnly = false }: { children: React.ReactNode; adminOnly?: boolean; hostOnly?: boolean }) {
+function ProtectedRoute({ children, adminOnly = false, hostOnly = false, clientOnly = false }: { children: React.ReactNode; adminOnly?: boolean; hostOnly?: boolean; clientOnly?: boolean }) {
   const { user, isLoading } = useAuth();
   
   if (isLoading) {
@@ -77,6 +60,10 @@ function ProtectedRoute({ children, adminOnly = false, hostOnly = false }: { chi
   if (hostOnly && user.role !== 'HOST' && user.role !== 'ADMIN') {
     return <Navigate to="/account" />;
   }
+
+  if (clientOnly && user.role !== 'CLIENT' && user.role !== 'ADMIN') {
+    return <Navigate to="/" />;
+  }
   
   return <>{children}</>;
 }
@@ -92,6 +79,8 @@ function App() {
               <Route path="/listings" element={<Listings />} />
               <Route path="/listing/:id" element={<Listings />} />
               <Route path="/property/:id" element={<PropertyDetail />} />
+              <Route path="/experiences" element={<Experiences />} />
+              <Route path="/experience/:id" element={<ExperienceDetail />} />
               <Route path="/host-onboarding" element={<HostOnboarding />} />
               <Route path="/visit-rwanda" element={<VisitRwanda />} />
               <Route path="/help" element={<Help />} />
@@ -115,50 +104,24 @@ function App() {
             <Route path="/checkout/:bookingId" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
             <Route path="/booking-confirmation/:bookingId" element={<ProtectedRoute><BookingConfirmation /></ProtectedRoute>} />
             
-            <Route element={<ProtectedRoute adminOnly><AdminLayout /></ProtectedRoute>}>
-              <Route path="/admin" element={<AdminDashboard />} />
-              <Route path="/admin/users" element={<AdminUsersPage />} />
-              <Route path="/admin/properties" element={<AdminPropertiesPage />} />
-              <Route path="/admin/bookings" element={<AdminBookingsPage />} />
-              <Route path="/admin/reviews" element={<AdminReviewsPage />} />
-              <Route path="/admin/analytics" element={<AdminAnalytics />} />
-              <Route path="/admin/pricing" element={<AdminPricingPlans />} />
-              <Route path="/admin/payments" element={<AdminPaymentsReports />} />
-              <Route path="/admin/settings" element={<AdminSettings />} />
-              <Route path="/admin/platform-settings" element={<AdminPlatformSettings />} />
-            </Route>
-
-            <Route element={<ProtectedRoute hostOnly><HostLayout /></ProtectedRoute>}>
-              <Route path="/host" element={<HostOverview />} />
-              <Route path="/host/profile" element={<HostProfile />} />
-              <Route path="/host/profile/verification" element={<HostVerification />} />
-              <Route path="/host/listings" element={<HostListings />} />
-              <Route path="/host/listings/create" element={<CreateListing />} />
-              <Route path="/host/listings/:id/edit" element={<CreateListing />} />
-              <Route path="/host/pricing" element={<HostListingPricing />} />
-              <Route path="/host/pricing/seasonal" element={<HostListingPricing />} />
-              <Route path="/host/pricing/discounts" element={<HostListingPricing />} />
-              <Route path="/host/subscription" element={<HostSubscription />} />
-              <Route path="/host/subscription/billing" element={<HostBillingHistory />} />
-              <Route path="/host/bookings" element={<HostBookings />} />
-              <Route path="/host/earnings" element={<HostEarnings />} />
-              <Route path="/host/earnings/payouts" element={<HostEarnings />} />
-              <Route path="/host/reviews" element={<HostReviews />} />
-              <Route path="/host/messages" element={<HostMessages />} />
-              <Route path="/host/settings" element={<HostSettings />} />
-            </Route>
-
-            <Route element={<ProtectedRoute><ClientLayout /></ProtectedRoute>}>
-              <Route path="/account" element={<ClientOverview />} />
-              <Route path="/account/profile" element={<ClientProfile />} />
-              <Route path="/account/security" element={<ClientSecurity />} />
-              <Route path="/account/bookings" element={<ClientBookings />} />
-              <Route path="/account/bookings/:id" element={<ClientBookings />} />
-              <Route path="/account/payments" element={<ClientPayments />} />
-              <Route path="/account/reviews" element={<ClientReviews />} />
-              <Route path="/account/reviews/write/:bookingId" element={<ClientReviews />} />
-              <Route path="/account/messages" element={<ClientMessages />} />
-            </Route>
+            <Route path="/host" element={<ProtectedRoute hostOnly><HostDashboard /></ProtectedRoute>} />
+            
+            {/* Admin Routes */}
+            <Route path="/admin" element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin/dashboard" element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
+            <Route path="/admin/users" element={<ProtectedRoute adminOnly><AdminUsers /></ProtectedRoute>} />
+            <Route path="/admin/properties" element={<ProtectedRoute adminOnly><AdminProperties /></ProtectedRoute>} />
+            <Route path="/admin/bookings" element={<ProtectedRoute adminOnly><AdminBookings /></ProtectedRoute>} />
+            <Route path="/admin/analytics" element={<ProtectedRoute adminOnly><AdminAnalytics /></ProtectedRoute>} />
+            
+            {/* User/Client Routes */}
+            <Route path="/account" element={<ProtectedRoute clientOnly><UserLayout page="dashboard"><UserDashboard /></UserLayout></ProtectedRoute>} />
+            <Route path="/account/bookings" element={<ProtectedRoute clientOnly><UserLayout page="bookings"><UserBookings /></UserLayout></ProtectedRoute>} />
+            <Route path="/account/trips" element={<ProtectedRoute clientOnly><UserLayout page="trips"><UserTrips /></UserLayout></ProtectedRoute>} />
+            <Route path="/account/favorites" element={<ProtectedRoute clientOnly><UserLayout page="favorites"><UserFavorites /></UserLayout></ProtectedRoute>} />
+            <Route path="/account/messages" element={<ProtectedRoute clientOnly><UserLayout page="messages"><UserMessages /></UserLayout></ProtectedRoute>} />
+            <Route path="/account/profile" element={<ProtectedRoute clientOnly><UserLayout page="profile"><UserProfile /></UserLayout></ProtectedRoute>} />
+            <Route path="/account/settings" element={<ProtectedRoute clientOnly><UserLayout page="settings"><UserSettings /></UserLayout></ProtectedRoute>} />
             
             <Route path="/logout" element={<Navigate to="/login" />} />
           </Routes>

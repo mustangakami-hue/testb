@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X, Search, User, Globe } from 'lucide-react';
+import { Menu, X, User, Globe } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import logo from '@assets/IRU_Voyage_1765463194437.png';
 import './Header.css';
@@ -8,6 +8,7 @@ import './Header.css';
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isExperienceModalOpen, setIsExperienceModalOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
@@ -25,26 +26,16 @@ export default function Header() {
           <span>IRU Voyage</span>
         </Link>
 
-        <div className="search-bar">
-          <div className="search-item">
-            <span>Anywhere</span>
-          </div>
-          <div className="search-divider"></div>
-          <div className="search-item">
-            <span>Any week</span>
-          </div>
-          <div className="search-divider"></div>
-          <div className="search-item">
-            <span>Add guests</span>
-          </div>
-          <button className="search-btn">
-            <Search size={16} />
-          </button>
-        </div>
-
         <nav className={`nav ${isMenuOpen ? 'nav-open' : ''}`}>
           <Link to="/" className="nav-link" onClick={() => setIsMenuOpen(false)}>Home</Link>
           <Link to="/listings" className="nav-link" onClick={() => setIsMenuOpen(false)}>Explore</Link>
+          <Link 
+            to="/experiences" 
+            className="nav-link" 
+            onClick={() => setIsMenuOpen(false)}
+          >
+            Experiences
+          </Link>
           <Link to="/visit-rwanda" className="nav-link" onClick={() => setIsMenuOpen(false)}>Visit Rwanda</Link>
         </nav>
 
@@ -177,6 +168,72 @@ export default function Header() {
           </button>
         </div>
       </div>
+
+      {isExperienceModalOpen && (
+        <div className="experience-modal-overlay" onClick={() => setIsExperienceModalOpen(false)}>
+          <div className="experience-modal" onClick={(e) => e.stopPropagation()}>
+            <button 
+              className="modal-close-btn"
+              onClick={() => setIsExperienceModalOpen(false)}
+            >
+              <X size={24} />
+            </button>
+            
+            <div className="experience-modal-content">
+              <h2>Unique Experiences in Rwanda</h2>
+              <p className="subtitle">Discover unforgettable moments with IRU Voyage</p>
+              
+              <div className="experiences-grid">
+                <div className="experience-card">
+                  <div className="experience-image" style={{background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'}}></div>
+                  <h3>Mountain Trekking</h3>
+                  <p>Experience the breathtaking Volcanoes National Park with guided mountain hiking adventures.</p>
+                </div>
+
+                <div className="experience-card">
+                  <div className="experience-image" style={{background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'}}></div>
+                  <h3>Wildlife Safari</h3>
+                  <p>Encounter the Big Five and countless other species in Rwanda's pristine national parks.</p>
+                </div>
+
+                <div className="experience-card">
+                  <div className="experience-image" style={{background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'}}></div>
+                  <h3>Lake Adventures</h3>
+                  <p>Discover serene lake landscapes with kayaking, fishing, and scenic boat tours.</p>
+                </div>
+
+                <div className="experience-card">
+                  <div className="experience-image" style={{background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'}}></div>
+                  <h3>Cultural Immersion</h3>
+                  <p>Connect with local communities and experience traditional Rwandan culture firsthand.</p>
+                </div>
+
+                <div className="experience-card">
+                  <div className="experience-image" style={{background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)'}}></div>
+                  <h3>Luxury Retreats</h3>
+                  <p>Relax in exclusive resort experiences combining comfort with natural beauty.</p>
+                </div>
+
+                <div className="experience-card">
+                  <div className="experience-image" style={{background: 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)'}}></div>
+                  <h3>Adventure Sports</h3>
+                  <p>Thrill-seekers enjoy zip-lining, rock climbing, and extreme water sports.</p>
+                </div>
+              </div>
+
+              <button 
+                className="explore-experiences-btn"
+                onClick={() => {
+                  setIsExperienceModalOpen(false);
+                  navigate('/experiences');
+                }}
+              >
+                Explore All Experiences
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
