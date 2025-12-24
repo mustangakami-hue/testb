@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CreditCard, Smartphone, Check, AlertCircle, Loader } from 'lucide-react';
 import '../styles/payment-form.css';
 
-type PaymentProvider = 'STRIPE' | 'MTN_MOMO' | 'AIRTEL_MONEY';
+type PaymentProvider = 'STRIPE' | 'MTN_MOBILE_MONEY' | 'AIRTEL_MONEY';
 
 interface PaymentFormProps {
   amount: number;
@@ -83,7 +83,7 @@ export default function PaymentForm({
 
   const providers = [
     { id: 'STRIPE' as PaymentProvider, name: 'Credit Card', icon: CreditCard, description: 'Visa, Mastercard, Amex' },
-    { id: 'MTN_MOMO' as PaymentProvider, name: 'MTN Mobile Money', icon: Smartphone, description: 'Pay with MTN MoMo' },
+    { id: 'MTN_MOBILE_MONEY' as PaymentProvider, name: 'MTN Mobile Money', icon: Smartphone, description: 'Pay with MTN MoMo' },
     { id: 'AIRTEL_MONEY' as PaymentProvider, name: 'Airtel Money', icon: Smartphone, description: 'Pay with Airtel Money' }
   ];
 
@@ -91,86 +91,113 @@ export default function PaymentForm({
 
   return (
     <div className="payment-form">
-      <div className="payment-amount">
-        <span>Total Amount</span>
-        <h2>{currency} {amount.toFixed(2)}</h2>
-      </div>
-
       <div className="provider-options">
-        {providers.map(provider => (
-          <div
-            key={provider.id}
-            className={`provider-option ${selectedProvider === provider.id ? 'selected' : ''}`}
-            onClick={() => setSelectedProvider(provider.id)}
-          >
-            <div className="provider-icon">
-              <provider.icon size={24} />
+        <div className="providers-header">
+          <h3>Choose Your Payment Method</h3>
+          <p>Select a secure payment option below</p>
+        </div>
+        
+        <div className="providers-grid">
+          {providers.map(provider => (
+            <div
+              key={provider.id}
+              className={`provider-card ${selectedProvider === provider.id ? 'selected' : ''}`}
+              onClick={() => setSelectedProvider(provider.id)}
+            >
+              <div className="provider-card-content">
+                <div className="provider-icon-wrapper">
+                  <provider.icon size={32} />
+                </div>
+                <div className="provider-info">
+                  <h4>{provider.name}</h4>
+                  <p>{provider.description}</p>
+                </div>
+              </div>
+              {selectedProvider === provider.id && (
+                <div className="provider-selected-indicator">
+                  <Check size={18} />
+                </div>
+              )}
             </div>
-            <div className="provider-info">
-              <h4>{provider.name}</h4>
-              <p>{provider.description}</p>
-            </div>
-            <div className="provider-check">
-              {selectedProvider === provider.id && <Check size={14} />}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
       <form onSubmit={handleSubmit}>
-        <div className="payment-fields">
-          {selectedProvider === 'STRIPE' ? (
-            <>
+        <div className="payment-form-card">
+          <div className="form-header">
+            <h4>
+              {selectedProvider === 'STRIPE' ? 'Card Details' : 'Mobile Money'}
+            </h4>
+            <span className="form-header-badge">
+              {selectedProvider === 'STRIPE' ? '🔒 Secure' : '📱 Fast'}
+            </span>
+          </div>
+
+          <div className="payment-fields">
+            {selectedProvider === 'STRIPE' ? (
+              <>
+                <div className="form-group">
+                  <label>Card Number</label>
+                  <div className="input-wrapper">
+                    <CreditCard size={18} className="input-icon" />
+                    <input
+                      type="text"
+                      placeholder="1234 5678 9012 3456"
+                      value={cardNumber}
+                      onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                      maxLength={19}
+                    />
+                  </div>
+                </div>
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Expiry Date</label>
+                    <div className="input-wrapper">
+                      <input
+                        type="text"
+                        placeholder="MM/YY"
+                        value={expiryDate}
+                        onChange={(e) => setExpiryDate(formatExpiryDate(e.target.value))}
+                        maxLength={5}
+                      />
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label>CVV</label>
+                    <div className="input-wrapper">
+                      <input
+                        type="text"
+                        placeholder="123"
+                        value={cvv}
+                        onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
+                        maxLength={4}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
               <div className="form-group">
-                <label>Card Number</label>
-                <input
-                  type="text"
-                  placeholder="1234 5678 9012 3456"
-                  value={cardNumber}
-                  onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                  maxLength={19}
-                />
-              </div>
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Expiry Date</label>
+                <label>Phone Number</label>
+                <div className="input-wrapper">
+                  <Smartphone size={18} className="input-icon" />
                   <input
-                    type="text"
-                    placeholder="MM/YY"
-                    value={expiryDate}
-                    onChange={(e) => setExpiryDate(formatExpiryDate(e.target.value))}
-                    maxLength={5}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>CVV</label>
-                  <input
-                    type="text"
-                    placeholder="123"
-                    value={cvv}
-                    onChange={(e) => setCvv(e.target.value.replace(/\D/g, ''))}
-                    maxLength={4}
+                    type="tel"
+                    placeholder="+250 7XX XXX XXX"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
                   />
                 </div>
               </div>
-            </>
-          ) : (
-            <div className="form-group">
-              <label>Phone Number</label>
-              <input
-                type="tel"
-                placeholder="+250 7XX XXX XXX"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-              />
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {displayError && (
           <div className="error-message">
             <AlertCircle size={18} />
-            {displayError}
+            <span>{displayError}</span>
           </div>
         )}
 
@@ -178,17 +205,31 @@ export default function PaymentForm({
           {loading ? (
             <>
               <Loader size={20} className="spinner" />
-              Processing...
+              <span>Processing Payment...</span>
             </>
           ) : (
-            `Pay ${currency} ${amount.toFixed(2)}`
+            <>
+              <span>Pay</span>
+              <strong>{currency} {amount.toFixed(2)}</strong>
+            </>
           )}
         </button>
-      </form>
 
-      <p className="security-note">
-        Your payment information is encrypted and secure.
-      </p>
+        <div className="security-features">
+          <div className="security-feature">
+            <span>🔐</span>
+            <p>End-to-end encrypted</p>
+          </div>
+          <div className="security-feature">
+            <span>✓</span>
+            <p>Fraud protected</p>
+          </div>
+          <div className="security-feature">
+            <span>🌐</span>
+            <p>Global support</p>
+          </div>
+        </div>
+      </form>
     </div>
   );
 }

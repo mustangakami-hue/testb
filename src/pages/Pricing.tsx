@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { MessageCircle, ArrowUpRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import '../styles/pricing.css';
 
 export default function Pricing() {
   const [activeTab, setActiveTab] = useState('listings');
+  const navigate = useNavigate();
 
   const packages = [
     {
       title: 'Basic Listing',
       tagline: 'Ideal for small guesthouses, cafés & new tour operators.',
-      price: 50000,
+      price: 100,
       period: 'month',
       discounts: [
-        { duration: '3 months', price: 135000 },
-        { duration: '6 months', price: 240000 }
+        { duration: '3 months', price: 300 },
+        { duration: '6 months', price: 600 }
       ],
       features: [
         '1 destination / place page on IRU Voyage.',
@@ -167,7 +169,7 @@ export default function Pricing() {
             </p>
             <div className="pricing-heading-cta">
               <div className="pricing-pill">
-                From <strong>50,000 RWF</strong> / month for Basic listing
+                From <strong>100 RWF</strong> / month for Basic listing
               </div>
               <div className="pricing-pill">
                 <strong>Bundle discounts</strong> for 3–6 months & yearly partners
@@ -240,7 +242,10 @@ export default function Pricing() {
                 </ul>
 
                 <div className="card-cta-row">
-                  <button className="card-cta">
+                  <button 
+                    className="card-cta"
+                    onClick={() => navigate(`/plan-payment?plan=${encodeURIComponent(pkg.title)}&price=${pkg.price}&period=${pkg.period}`)}
+                  >
                     {pkg.cta}
                     <ArrowUpRight size={14} />
                   </button>
@@ -261,6 +266,13 @@ export default function Pricing() {
                   {formatPrice(addon.price)} <span>/ {addon.period}</span>
                 </p>
                 <p className="addon-text">{addon.description}</p>
+                <button
+                  className="addon-cta"
+                  onClick={() => navigate(`/plan-payment?plan=${encodeURIComponent(addon.title)}&price=${addon.price}&period=${addon.period}`)}
+                >
+                  Purchase Add-on
+                  <ArrowUpRight size={14} />
+                </button>
               </div>
             ))}
           </div>

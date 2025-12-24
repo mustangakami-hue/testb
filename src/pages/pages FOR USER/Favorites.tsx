@@ -1,11 +1,62 @@
-import { Heart, MapPin, Star, DollarSign, Trash2 } from 'lucide-react';
+import { Heart, MapPin, Star, DollarSign, Trash2, Loader } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { getApiUrl } from '../../config/api';
 
 interface FavoritesProps {
   onBookNow?: () => void;
 }
 
+interface FavoriteData {
+  id: string;
+  title?: string;
+  location?: string;
+  rating?: number;
+  thumbnail?: string;
+}
+
 const Favorites = ({ onBookNow }: FavoritesProps) => {
-  const favorites = [
+  const { token, user } = useAuth();
+  const [favorites, setFavorites] = useState<FavoriteData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchFavorites = async () => {
+      if (!token || !user) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const res = await fetch(getApiUrl('/wishlists'), {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const favoritesList = data.data || data || [];
+          setFavorites(Array.isArray(favoritesList) ? favoritesList : []);
+        } else {
+          setError('Failed to load favorites');
+        }
+      } catch (err) {
+        console.error('Error fetching favorites:', err);
+        setError('Error loading favorites');
+        setFavorites([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchFavorites();
+  }, [token, user]);
+
+  const mockFavorites = [
     {
       id: 1,
       property: 'Luxury Beach Villa',
@@ -68,15 +119,41 @@ const Favorites = ({ onBookNow }: FavoritesProps) => {
     },
   ];
 
+  if (loading) {
+    return (
+      <div className="px-4 sm:px-0 flex items-center justify-center min-h-screen">
+        <Loader className="animate-spin text-[#1E3A8A]" size={40} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="px-4 sm:px-0">
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
+  const displayFavorites = favorites.length > 0 ? favorites : mockFavorites;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 px-4 sm:px-0">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">My Favorites</h1>
-        <p className="text-gray-600 mt-1">{favorites.length} properties saved for later</p>
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">My Favorites</h1>
+        <p className="text-gray-600 mt-1">{displayFavorites.length} {displayFavorites.length === 1 ? 'property' : 'properties'} saved for later</p>
       </div>
 
+      {displayFavorites.length === 0 ? (
+        <div className="bg-gray-50 border border-gray-200 rounded-lg p-8 text-center">
+          <p className="text-gray-600">No favorites yet</p>
+        </div>
+      ) : (
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {favorites.map((property) => (
+        {displayFavorites.map((property) => (
           <div key={property.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all group">
             <div className="relative h-48 overflow-hidden">
               <img
@@ -140,6 +217,7 @@ const Favorites = ({ onBookNow }: FavoritesProps) => {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 };

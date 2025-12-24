@@ -1,53 +1,97 @@
-import { Star, ThumbsUp, MessageSquare } from 'lucide-react';
+import { Star, ThumbsUp, MessageSquare, Loader } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { getApiUrl } from '../../config/api';
+
+interface ReviewStat {
+  averageRating: number;
+  totalReviews: number;
+  fiveStarReviews: number;
+  responseRate: number;
+  pendingReplies: number;
+}
+
+interface Review {
+  id: string;
+  overallRating: number;
+  publicReview: string;
+  createdAt: string;
+  hostResponse?: string;
+  guest?: {
+    firstName: string;
+    lastName: string;
+  };
+  booking?: {
+    listing?: {
+      title: string;
+    };
+  };
+}
 
 function Reviews() {
-  const reviews = [
-    {
-      id: 1,
-      guest: 'John Smith',
-      property: 'Sunset Villa',
-      rating: 5,
-      date: 'Jan 10, 2024',
-      comment: 'Amazing property with stunning views! The host was very responsive and accommodating. Would definitely stay again.',
-      helpful: 12,
-    },
-    {
-      id: 2,
-      guest: 'Sarah Johnson',
-      property: 'Beach House',
-      rating: 5,
-      date: 'Jan 8, 2024',
-      comment: 'Perfect beachfront location. The house was clean, spacious, and had everything we needed. Highly recommend!',
-      helpful: 8,
-    },
-    {
-      id: 3,
-      guest: 'Mike Brown',
-      property: 'Mountain Cabin',
-      rating: 4,
-      date: 'Jan 5, 2024',
-      comment: 'Great cabin with beautiful mountain views. Only minor issue was the WiFi was a bit slow, but overall a wonderful stay.',
-      helpful: 5,
-    },
-    {
-      id: 4,
-      guest: 'Emily Davis',
-      property: 'City Loft',
-      rating: 5,
-      date: 'Jan 3, 2024',
-      comment: 'Excellent location in the heart of the city. Modern, clean, and comfortable. The host provided great local recommendations.',
-      helpful: 15,
-    },
-    {
-      id: 5,
-      guest: 'David Wilson',
-      property: 'Sunset Villa',
-      rating: 4,
-      date: 'Dec 28, 2023',
-      comment: 'Lovely property with a great pool area. The sunsets were incredible. Would have given 5 stars but check-in process was a bit confusing.',
-      helpful: 6,
-    },
-  ];
+  const { token, user } = useAuth();
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [stats, setStats] = useState<ReviewStat>({
+    averageRating: 0,
+    totalReviews: 0,
+    fiveStarReviews: 0,
+    responseRate: 0,
+    pendingReplies: 0,
+  });
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      if (!token || !user) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const res = await fetch(getApiUrl('/reviews/host-reviews'), {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const reviewList = data.data || data || [];
+          const reviews = Array.isArray(reviewList) ? reviewList : [];
+          setReviews(reviews);
+
+          // Calculate stats
+          if (reviews.length > 0) {
+            const avgRating = reviews.reduce((sum: number, r: Review) => sum + (r.overallRating || 0), 0) / reviews.length;
+            const fiveStarCount = reviews.filter((r: Review) => r.overallRating === 5).length;
+            const respondedCount = reviews.filter((r: Review) => r.hostResponse).length;
+            const responseRate = reviews.length > 0 ? (respondedCount / reviews.length) * 100 : 0;
+            const pendingCount = reviews.filter((r: Review) => !r.hostResponse).length;
+
+            setStats({
+              averageRating: Math.round(avgRating * 10) / 10,
+              totalReviews: reviews.length,
+              fiveStarReviews: fiveStarCount,
+              responseRate: Math.round(responseRate),
+              pendingReplies: pendingCount,
+            });
+          }
+        } else {
+          setError('Failed to load reviews');
+        }
+      } catch (err) {
+        console.error('Error fetching reviews:', err);
+        setError('Error loading reviews');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchReviews();
+  }, [token, user]);
 
   const renderStars = (rating: number) => {
     return (
@@ -56,30 +100,45 @@ function Reviews() {
           <Star
             key={i}
             size={16}
-            className={i < rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}
+            className={i < Math.round(rating) ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}
           />
         ))}
       </div>
     );
   };
 
-  const averageRating = 4.8;
-  const totalReviews = 289;
+  if (loading) {
+    return (
+      <div className="p-4 sm:p-6 flex items-center justify-center min-h-screen">
+        <Loader className="animate-spin text-[#1e40af]" size={40} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 sm:p-6">
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          {error}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Guest Reviews</h1>
-        <p className="text-gray-600 mt-1">See what guests are saying about your properties</p>
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Guest Reviews</h1>
+        <p className="text-xs sm:text-sm text-gray-600 mt-1">See what guests are saying about your properties</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
           <div className="text-center">
             <p className="text-sm text-gray-600 mb-2">Average Rating</p>
-            <p className="text-4xl font-bold text-gray-900 mb-2">{averageRating}</p>
-            {renderStars(Math.round(averageRating))}
-            <p className="text-sm text-gray-500 mt-2">{totalReviews} reviews</p>
+            <p className="text-4xl font-bold text-gray-900 mb-2">{stats.averageRating}</p>
+            {renderStars(stats.averageRating)}
+            <p className="text-sm text-gray-500 mt-2">{stats.totalReviews} {stats.totalReviews === 1 ? 'review' : 'reviews'}</p>
           </div>
         </div>
 
@@ -90,7 +149,7 @@ function Reviews() {
             </div>
             <div>
               <p className="text-sm text-gray-600">5-Star Reviews</p>
-              <p className="text-2xl font-bold text-gray-900">234</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.fiveStarReviews}</p>
             </div>
           </div>
         </div>
@@ -102,7 +161,7 @@ function Reviews() {
             </div>
             <div>
               <p className="text-sm text-gray-600">Response Rate</p>
-              <p className="text-2xl font-bold text-gray-900">98%</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.responseRate}%</p>
             </div>
           </div>
         </div>
@@ -114,7 +173,7 @@ function Reviews() {
             </div>
             <div>
               <p className="text-sm text-gray-600">Pending Replies</p>
-              <p className="text-2xl font-bold text-gray-900">3</p>
+              <p className="text-2xl font-bold text-gray-900">{stats.pendingReplies}</p>
             </div>
           </div>
         </div>
@@ -122,52 +181,59 @@ function Reviews() {
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200">
         <div className="p-6 border-b border-gray-200">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-gray-900">Recent Reviews</h2>
-            <select className="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1e40af]">
-              <option>All Properties</option>
-              <option>Sunset Villa</option>
-              <option>Beach House</option>
-              <option>Mountain Cabin</option>
-              <option>City Loft</option>
-            </select>
-          </div>
+          <h2 className="text-xl font-bold text-gray-900">Recent Reviews</h2>
         </div>
 
         <div className="divide-y divide-gray-200">
-          {reviews.map((review) => (
-            <div key={review.id} className="p-6 hover:bg-gray-50 transition-colors">
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 bg-[#1e40af] rounded-full flex items-center justify-center flex-shrink-0">
-                  <span className="text-white font-semibold">
-                    {review.guest.split(' ').map(n => n[0]).join('')}
-                  </span>
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-start justify-between mb-2">
-                    <div>
-                      <h3 className="font-semibold text-gray-900">{review.guest}</h3>
-                      <p className="text-sm text-gray-500">{review.property}</p>
+          {reviews.length === 0 ? (
+            <div className="p-6 text-center text-gray-500">No reviews yet</div>
+          ) : (
+            reviews.map((review) => (
+              <div key={review.id} className="p-6 hover:bg-gray-50 transition-colors">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-[#1e40af] rounded-full flex items-center justify-center flex-shrink-0">
+                    <span className="text-white font-semibold text-sm">
+                      {review.guest?.firstName?.[0]}{review.guest?.lastName?.[0]}
+                    </span>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-start justify-between mb-2">
+                      <div>
+                        <h3 className="font-semibold text-gray-900">
+                          {review.guest?.firstName} {review.guest?.lastName}
+                        </h3>
+                        <p className="text-sm text-gray-500">{review.booking?.listing?.title || 'Property'}</p>
+                      </div>
+                      <span className="text-sm text-gray-500">
+                        {new Date(review.createdAt).toLocaleDateString()}
+                      </span>
                     </div>
-                    <span className="text-sm text-gray-500">{review.date}</span>
-                  </div>
-                  <div className="mb-3">
-                    {renderStars(review.rating)}
-                  </div>
-                  <p className="text-gray-700 mb-4">{review.comment}</p>
-                  <div className="flex items-center gap-4">
-                    <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-[#1e40af] transition-colors">
-                      <ThumbsUp size={16} />
-                      <span>Helpful ({review.helpful})</span>
-                    </button>
-                    <button className="px-4 py-2 bg-[#1e40af] text-white rounded-lg hover:bg-[#1e3a8a] transition-colors text-sm font-medium">
-                      Reply
-                    </button>
+                    <div className="mb-3">
+                      {renderStars(review.overallRating)}
+                    </div>
+                    <p className="text-gray-700 mb-4">{review.publicReview}</p>
+                    <div className="flex items-center gap-4">
+                      <button className="flex items-center gap-2 text-sm text-gray-600 hover:text-[#1e40af] transition-colors">
+                        <ThumbsUp size={16} />
+                        <span>Helpful</span>
+                      </button>
+                      {!review.hostResponse && (
+                        <button className="px-4 py-2 bg-[#1e40af] text-white rounded-lg hover:bg-[#1e3a8a] transition-colors text-sm font-medium">
+                          Reply
+                        </button>
+                      )}
+                      {review.hostResponse && (
+                        <div className="text-sm text-green-600 flex items-center gap-2">
+                          <MessageSquare size={16} />
+                          <span>Replied</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
     </div>

@@ -770,6 +770,7 @@
   border-radius: 4px;
   background: #e2e8f0;
   -webkit-appearance: none;
+  appearance: none;
   margin-bottom: 10px;
 }
 

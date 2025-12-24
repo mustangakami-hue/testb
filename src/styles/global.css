@@ -70,15 +70,37 @@ ul {
   font-weight: 600;
   font-size: 14px;
   transition: var(--transition);
+  cursor: pointer;
+  border: none;
+  outline: none;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-primary {
   background: var(--primary);
   color: var(--text-white);
+  box-shadow: 0 2px 8px rgba(18, 45, 186, 0.2);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--primary-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(18, 45, 186, 0.3);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .btn-secondary {
@@ -87,9 +109,14 @@ ul {
   border: 2px solid var(--primary);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background: var(--primary);
   color: var(--text-white);
+  transform: translateY(-2px);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .btn-accent {
@@ -97,8 +124,13 @@ ul {
   color: var(--text-dark);
 }
 
-.btn-accent:hover {
+.btn-accent:hover:not(:disabled) {
   background: #e0a800;
+  transform: translateY(-2px);
+}
+
+.btn-accent:active:not(:disabled) {
+  transform: translateY(0);
 }
 
 .card {

@@ -43,21 +43,21 @@ export default function Reviews() {
   ];
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Reviews</h1>
-        <p className="text-gray-600 mt-1">Guest feedback and ratings</p>
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mb-4 sm:mb-6 lg:mb-8">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Reviews</h1>
+        <p className="text-xs sm:text-sm text-gray-600 mt-1">Guest feedback and ratings</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-          <p className="text-gray-600 text-sm mb-2">Average Rating</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
+        <div className="bg-white rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
+          <p className="text-gray-600 text-xs sm:text-sm mb-2">Average Rating</p>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-3xl font-bold text-gray-900">4.6</h3>
-            <span className="text-yellow-500 text-2xl">⭐</span>
+            <h3 className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">4.6</h3>
+            <span className="text-yellow-500 text-lg sm:text-xl lg:text-2xl">⭐</span>
           </div>
         </div>
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+        <div className="bg-white rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
           <p className="text-gray-600 text-sm mb-2">Total Reviews</p>
           <h3 className="text-3xl font-bold text-gray-900">2,847</h3>
         </div>

@@ -1,176 +1,267 @@
-import { Search, Send, Paperclip, MoreVertical, User } from 'lucide-react';
-import { useState } from 'react';
+import { Send, Loader } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { getApiUrl } from '../../config/api';
+
+interface Conversation {
+  id: string;
+  otherUserName: string;
+  otherUserPhoto?: string;
+  lastMessage?: string;
+  lastMessageAt?: string;
+  bookingId?: string;
+}
+
+interface Message {
+  id: string;
+  senderId: string;
+  message: string;
+  createdAt: string;
+}
 
 function Messages() {
-  const [selectedChat, setSelectedChat] = useState(0);
+  const { token, user } = useAuth();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [selectedChat, setSelectedChat] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [messageInput, setMessageInput] = useState('');
 
-  const conversations = [
-    {
-      id: 0,
-      guest: 'John Smith',
-      lastMessage: 'Thank you for the quick response!',
-      time: '10:30 AM',
-      unread: 0,
-      property: 'Sunset Villa',
-    },
-    {
-      id: 1,
-      guest: 'Sarah Johnson',
-      lastMessage: 'Is early check-in available?',
-      time: '9:15 AM',
-      unread: 2,
-      property: 'Beach House',
-    },
-    {
-      id: 2,
-      guest: 'Mike Brown',
-      lastMessage: 'Looking forward to our stay!',
-      time: 'Yesterday',
-      unread: 0,
-      property: 'Mountain Cabin',
-    },
-    {
-      id: 3,
-      guest: 'Emily Davis',
-      lastMessage: 'Can we bring a pet?',
-      time: 'Yesterday',
-      unread: 1,
-      property: 'City Loft',
-    },
-  ];
+  // Fetch conversations
+  useEffect(() => {
+    const fetchConversations = async () => {
+      if (!token || !user) {
+        setLoading(false);
+        return;
+      }
 
-  const messages = [
-    {
-      sender: 'guest',
-      text: 'Hi! I have a question about the property.',
-      time: '10:15 AM',
-    },
-    {
-      sender: 'host',
-      text: 'Hello! I would be happy to help. What would you like to know?',
-      time: '10:20 AM',
-    },
-    {
-      sender: 'guest',
-      text: 'Is there parking available at the property?',
-      time: '10:25 AM',
-    },
-    {
-      sender: 'host',
-      text: 'Yes, we have free parking for up to 2 vehicles on the premises.',
-      time: '10:28 AM',
-    },
-    {
-      sender: 'guest',
-      text: 'Thank you for the quick response!',
-      time: '10:30 AM',
-    },
-  ];
+      try {
+        setLoading(true);
+        const res = await fetch(getApiUrl('/messages/conversations'), {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
 
+        if (res.ok) {
+          const data = await res.json();
+          const convList = data.data || data || [];
+          setConversations(Array.isArray(convList) ? convList : []);
+          if (convList.length > 0 && !selectedChat) {
+            setSelectedChat(convList[0].id);
+          }
+        } else {
+          setError('Failed to load conversations');
+        }
+      } catch (err) {
+        console.error('Error fetching conversations:', err);
+        setError('Error loading conversations');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchConversations();
+  }, [token, user, selectedChat]);
+
+  // Fetch messages for selected conversation
+  useEffect(() => {
+    const fetchMessages = async () => {
+      if (!token || !selectedChat) return;
+
+      try {
+        const res = await fetch(getApiUrl(`/messages/conversation/${selectedChat}`), {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          const msgList = data.data || data || [];
+          setMessages(Array.isArray(msgList) ? msgList : []);
+        }
+      } catch (err) {
+        console.error('Error fetching messages:', err);
+      }
+    };
+
+    fetchMessages();
+  }, [token, selectedChat]);
+
+  const handleSendMessage = async () => {
+    if (!messageInput.trim() || !selectedChat) return;
+
+    try {
+      const res = await fetch(getApiUrl('/messages'), {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          conversationId: selectedChat,
+          message: messageInput
+        })
+      });
+
+      if (res.ok) {
+        setMessageInput('');
+        // Refetch messages
+        const res = await fetch(getApiUrl(`/messages/conversation/${selectedChat}`), {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const msgList = data.data || data || [];
+          setMessages(Array.isArray(msgList) ? msgList : []);
+        }
+      }
+    } catch (err) {
+      console.error('Error sending message:', err);
+    }
+  };
+
+  const selectedConversation = conversations.find(c => c.id === selectedChat);
+
+  if (loading) {
+    return (
+      <div className="p-4 sm:p-6 flex items-center justify-center min-h-screen">
+        <Loader className="animate-spin text-[#1e40af]" size={40} />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 sm:p-6">
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          {error}
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="p-6 h-[calc(100vh-5rem)]">
-      <div className="h-full bg-white rounded-xl shadow-sm border border-gray-200 flex overflow-hidden">
-        <div className="w-80 border-r border-gray-200 flex flex-col">
-          <div className="p-4 border-b border-gray-200">
-            <h2 className="text-xl font-bold text-gray-900 mb-3">Messages</h2>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={18} />
-              <input
-                type="text"
-                placeholder="Search conversations..."
-                className="w-full pl-9 pr-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1e40af] focus:border-transparent"
-              />
-            </div>
-          </div>
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Messages</h1>
+          <p className="text-xs sm:text-sm text-gray-600 mt-1">Communicate with your guests</p>
+        </div>
+      </div>
 
-          <div className="flex-1 overflow-y-auto">
-            {conversations.map((conv) => (
-              <button
-                key={conv.id}
-                onClick={() => setSelectedChat(conv.id)}
-                className={`w-full p-4 flex items-start gap-3 hover:bg-gray-50 transition-colors border-b border-gray-100 ${
-                  selectedChat === conv.id ? 'bg-blue-50' : ''
-                }`}
-              >
-                <div className="w-12 h-12 bg-[#1e40af] rounded-full flex items-center justify-center flex-shrink-0">
-                  <User size={24} className="text-white" />
-                </div>
-                <div className="flex-1 text-left">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-semibold text-gray-900">{conv.guest}</span>
-                    <span className="text-xs text-gray-500">{conv.time}</span>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-[600px]">
+        {/* Conversations List */}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          <div className="p-4 border-b border-gray-200">
+            <h2 className="text-lg font-semibold text-gray-900">Conversations</h2>
+          </div>
+          <div className="overflow-y-auto h-full">
+            {conversations.length === 0 ? (
+              <div className="p-4 text-center text-gray-500 text-sm">No conversations yet</div>
+            ) : (
+              conversations.map((conversation) => (
+                <div 
+                  key={conversation.id} 
+                  onClick={() => setSelectedChat(conversation.id)}
+                  className={`p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${selectedChat === conversation.id ? 'bg-blue-50' : ''}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <img 
+                      src={conversation.otherUserPhoto || 'https://via.placeholder.com/40'} 
+                      alt={conversation.otherUserName} 
+                      className="w-10 h-10 rounded-full object-cover" 
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-gray-900 truncate">{conversation.otherUserName}</h3>
+                        <span className="text-xs text-gray-500">
+                          {conversation.lastMessageAt ? new Date(conversation.lastMessageAt).toLocaleDateString() : 'N/A'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-600 truncate">{conversation.bookingId ? 'Booking negotiation' : 'Message'}</p>
+                      <p className="text-sm text-gray-700 truncate mt-1">{conversation.lastMessage || 'No messages'}</p>
+                    </div>
                   </div>
-                  <p className="text-sm text-gray-500 mb-1">{conv.property}</p>
-                  <p className="text-sm text-gray-600 truncate">{conv.lastMessage}</p>
                 </div>
-                {conv.unread > 0 && (
-                  <div className="w-5 h-5 bg-[#1e40af] rounded-full flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs text-white font-medium">{conv.unread}</span>
-                  </div>
-                )}
-              </button>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
-        <div className="flex-1 flex flex-col">
-          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#1e40af] rounded-full flex items-center justify-center">
-                <User size={20} className="text-white" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-gray-900">{conversations[selectedChat].guest}</h3>
-                <p className="text-sm text-gray-500">{conversations[selectedChat].property}</p>
-              </div>
-            </div>
-            <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-              <MoreVertical size={20} className="text-gray-600" />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            {messages.map((message, idx) => (
-              <div
-                key={idx}
-                className={`flex ${message.sender === 'host' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-md rounded-2xl px-4 py-3 ${
-                    message.sender === 'host'
-                      ? 'bg-[#1e40af] text-white'
-                      : 'bg-gray-100 text-gray-900'
-                  }`}
-                >
-                  <p className="text-sm">{message.text}</p>
-                  <p
-                    className={`text-xs mt-1 ${
-                      message.sender === 'host' ? 'text-blue-200' : 'text-gray-500'
-                    }`}
-                  >
-                    {message.time}
-                  </p>
+        {/* Message Thread */}
+        <div className="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+          {selectedConversation ? (
+            <>
+              <div className="p-4 border-b border-gray-200">
+                <div className="flex items-center gap-3">
+                  <img 
+                    src={selectedConversation.otherUserPhoto || 'https://via.placeholder.com/40'} 
+                    alt={selectedConversation.otherUserName} 
+                    className="w-10 h-10 rounded-full object-cover" 
+                  />
+                  <div>
+                    <h3 className="text-sm font-semibold text-gray-900">{selectedConversation.otherUserName}</h3>
+                    <p className="text-xs text-gray-600">Booking negotiation</p>
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
 
-          <div className="p-4 border-t border-gray-200">
-            <div className="flex items-center gap-3">
-              <button className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                <Paperclip size={20} className="text-gray-600" />
-              </button>
-              <input
-                type="text"
-                placeholder="Type your message..."
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e40af] focus:border-transparent"
-              />
-              <button className="px-6 py-2 bg-[#1e40af] text-white rounded-lg hover:bg-[#1e3a8a] transition-colors font-medium flex items-center gap-2">
-                <Send size={18} />
-                Send
-              </button>
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {messages.length === 0 ? (
+                  <div className="text-center text-gray-500 text-sm py-8">No messages yet</div>
+                ) : (
+                  messages.map((message) => (
+                    <div key={message.id} className={`flex ${message.senderId === user?.id ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${
+                        message.senderId === user?.id
+                          ? 'bg-[#1e40af] text-white'
+                          : 'bg-gray-100 text-gray-900'
+                      }`}>
+                        <p className="text-sm">{message.message}</p>
+                        <p className={`text-xs mt-1 ${message.senderId === user?.id ? 'text-blue-100' : 'text-gray-500'}`}>
+                          {new Date(message.createdAt).toLocaleTimeString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="p-4 border-t border-gray-200">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Type your message..."
+                    value={messageInput}
+                    onChange={(e) => setMessageInput(e.target.value)}
+                    onKeyPress={(e) => {
+                      if (e.key === 'Enter') {
+                        handleSendMessage();
+                      }
+                    }}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e40af] focus:border-transparent"
+                  />
+                  <button 
+                    onClick={handleSendMessage}
+                    className="px-4 py-2 bg-[#1e40af] text-white rounded-lg hover:bg-[#1e3a8a] transition-colors"
+                  >
+                    <Send size={16} />
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex items-center justify-center h-full text-gray-500">
+              <p>Select a conversation to start messaging</p>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,182 +1,202 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
-import { CheckCircle, Calendar, MapPin, Users, Download, MessageCircle, Home, ArrowRight } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import { getApiUrl } from '../config/api';
-import LoadingSpinner from '../components/LoadingSpinner';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Send, ChevronLeft, Clock, AlertCircle } from 'lucide-react';
 import '../styles/booking-confirmation.css';
 
-interface BookingData {
+interface Message {
   id: string;
-  checkIn: string;
-  checkOut: string;
-  guests: number;
-  totalPrice: number;
-  status: string;
-  property: {
-    id: string;
-    title: string;
-    images: string[];
-    location: string;
-    address: string;
-    host: {
-      firstName: string;
-      lastName: string;
-      email: string;
-    };
-  };
+  sender: string;
+  senderType: 'guest' | 'host';
+  message: string;
+  timestamp: string;
 }
 
 export default function BookingConfirmation() {
-  const { user, token } = useAuth();
-  const { bookingId } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
-  const [booking, setBooking] = useState<BookingData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [messageText, setMessageText] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(false);
 
-  const fetchBooking = useCallback(async () => {
+  const bookingId = location.state?.bookingId;
+  const propertyName = location.state?.propertyName;
+  const checkInDate = location.state?.checkInDate;
+  const checkOutDate = location.state?.checkOutDate;
+  const numberOfGuests = location.state?.numberOfGuests;
+
+  // Mock initial message from host (in real app, fetch from backend)
+  useEffect(() => {
+    const initialMessages: Message[] = [
+      {
+        id: '1',
+        sender: 'System',
+        senderType: 'host',
+        message: `Thanks for your booking request! I'll review it and get back to you shortly to discuss pricing and availability.`,
+        timestamp: new Date().toISOString()
+      }
+    ];
+    setMessages(initialMessages);
+  }, []);
+
+  // Auto-scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!messageText.trim()) return;
+
+    setLoading(true);
+
     try {
-      const response = await fetch(getApiUrl(`/bookings/${bookingId}`), {
-        headers: { Authorization: `Bearer ${token}` }
+      // Add guest message to UI immediately
+      const newMessage: Message = {
+        id: Date.now().toString(),
+        sender: 'You',
+        senderType: 'guest',
+        message: messageText,
+        timestamp: new Date().toISOString()
+      };
+
+      setMessages(prev => [...prev, newMessage]);
+      setMessageText('');
+
+      // Send to backend
+      await fetch(`/api/bookings/${bookingId}/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ message: messageText })
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        setBooking(data);
-      }
-    } catch {
-      console.error('Failed to fetch booking');
+      // Simulate host response (in real app, use WebSocket or polling)
+      setTimeout(() => {
+        const hostResponse: Message = {
+          id: Date.now().toString(),
+          sender: 'Host',
+          senderType: 'host',
+          message: `Thanks for your message! Let me check availability and pricing for your dates. I'll confirm the details shortly.`,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, hostResponse]);
+      }, 2000);
+    } catch (error) {
+      console.error('Failed to send message:', error);
     } finally {
       setLoading(false);
     }
-  }, [bookingId, token]);
-
-  useEffect(() => {
-    if (!user) {
-      navigate('/login');
-      return;
-    }
-    fetchBooking();
-  }, [bookingId, token, user, navigate, fetchBooking]);
+  };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('en-US', {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric',
-      year: 'numeric'
-    });
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
-
-  const calculateNights = () => {
-    if (!booking) return 0;
-    const start = new Date(booking.checkIn);
-    const end = new Date(booking.checkOut);
-    return Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-  };
-
-  if (loading) {
-    return <LoadingSpinner fullScreen text="Loading confirmation..." />;
-  }
-
-  if (!booking) {
-    return (
-      <div className="confirmation-error">
-        <h1>Booking not found</h1>
-        <button onClick={() => {
-          const bookingsPath = user?.role === 'HOST' ? '/host/bookings' : '/account/bookings';
-          navigate(bookingsPath);
-        }}>View My Bookings</button>
-      </div>
-    );
-  }
 
   return (
-    <div className="confirmation-page">
-      <div className="confirmation-container">
-        <div className="confirmation-header">
-          <div className="success-icon">
-            <CheckCircle size={48} />
-          </div>
-          <h1>Booking Confirmed!</h1>
-          <p>Your reservation has been confirmed. You'll receive a confirmation email shortly.</p>
-          <span className="confirmation-number">Confirmation #{booking.id.slice(0, 8).toUpperCase()}</span>
+    <div className="booking-confirmation-page">
+      <div className="booking-confirmation-header">
+        <button onClick={() => navigate(-1)} className="back-btn">
+          <ChevronLeft size={20} />
+          Back
+        </button>
+        <div className="header-content">
+          <h1>Booking Request Sent</h1>
+          <p>{propertyName}</p>
         </div>
+      </div>
 
-        <div className="confirmation-card">
-          <div 
-            className="property-banner"
-            style={{ backgroundImage: `url(${booking.property.images?.[0] || ''})` }}
-          >
-            <div className="property-overlay">
-              <h2>{booking.property.title}</h2>
-              <p>
-                <MapPin size={16} />
-                {booking.property.location}
-              </p>
+      <div className="booking-confirmation-container">
+        {/* Booking Details Card */}
+        <div className="booking-details-card">
+          <div className="details-header">
+            <div className="status-badge">
+              <Clock size={16} />
+              <span>Pending Confirmation</span>
             </div>
           </div>
 
-          <div className="booking-details">
-            <div className="details-grid">
-              <div className="detail-item">
-                <Calendar size={24} />
-                <h4>Check-in</h4>
-                <p>{formatDate(booking.checkIn)}</p>
-              </div>
-              <div className="detail-item">
-                <Calendar size={24} />
-                <h4>Check-out</h4>
-                <p>{formatDate(booking.checkOut)}</p>
-              </div>
-              <div className="detail-item">
-                <Users size={24} />
-                <h4>Guests</h4>
-                <p>{booking.guests} {booking.guests === 1 ? 'Guest' : 'Guests'}</p>
-              </div>
+          <div className="details-grid">
+            <div className="detail-item">
+              <span className="detail-label">Check-in</span>
+              <span className="detail-value">{formatDate(checkInDate)}</span>
             </div>
+            <div className="detail-item">
+              <span className="detail-label">Check-out</span>
+              <span className="detail-value">{formatDate(checkOutDate)}</span>
+            </div>
+            <div className="detail-item">
+              <span className="detail-label">Guests</span>
+              <span className="detail-value">{numberOfGuests} {numberOfGuests === 1 ? 'Person' : 'People'}</span>
+            </div>
+          </div>
 
-            <div className="host-info">
-              <div className="host-info-text">
-                <h4>Your Host</h4>
-                <p>{booking.property.host.firstName} {booking.property.host.lastName}</p>
-              </div>
-              <button className="btn-message" onClick={() => {
-                const messagesPath = user?.role === 'HOST' ? '/host/messages' : '/account/messages';
-                navigate(messagesPath);
-              }}>
-                <MessageCircle size={18} />
-                Message Host
-              </button>
-            </div>
-
-            <div className="price-summary">
-              <h3>Total ({calculateNights()} nights)</h3>
-              <p>${booking.totalPrice.toFixed(2)}</p>
-            </div>
+          <div className="details-info">
+            <AlertCircle size={16} />
+            <p>The host will contact you via messages to discuss pricing and confirm your booking.</p>
           </div>
         </div>
 
-        <div className="confirmation-actions">
-          <Link to={user?.role === 'HOST' ? '/host/bookings' : '/account/bookings'} className="action-btn">
-            <Calendar size={24} />
-            <span>View My Trips</span>
-          </Link>
-          <a href="#" className="action-btn" onClick={(e) => { e.preventDefault(); window.print(); }}>
-            <Download size={24} />
-            <span>Download Receipt</span>
-          </a>
-          <Link to="/" className="action-btn">
-            <Home size={24} />
-            <span>Back to Home</span>
-          </Link>
+        {/* Messages Section */}
+        <div className="messages-section">
+          <div className="messages-header">
+            <h3>Conversation with Host</h3>
+            <p>Discuss details and negotiate pricing</p>
+          </div>
+
+          <div className="messages-container">
+            {messages.map(msg => (
+              <div
+                key={msg.id}
+                className={`message ${msg.senderType === 'guest' ? 'guest-message' : 'host-message'}`}
+              >
+                <div className="message-content">
+                  <div className="message-sender">{msg.sender}</div>
+                  <p className="message-text">{msg.message}</p>
+                  <span className="message-time">
+                    {new Date(msg.timestamp).toLocaleTimeString()}
+                  </span>
+                </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Message Input */}
+          <form onSubmit={handleSendMessage} className="message-input-form">
+            <textarea
+              value={messageText}
+              onChange={(e) => setMessageText(e.target.value)}
+              placeholder="Type your message... Ask about pricing, amenities, availability, etc."
+              rows={3}
+              className="message-textarea"
+              disabled={loading}
+            />
+            <button
+              type="submit"
+              className="send-btn"
+              disabled={loading || !messageText.trim()}
+            >
+              <Send size={18} />
+              {loading ? 'Sending...' : 'Send Message'}
+            </button>
+          </form>
         </div>
 
-        <div className="continue-exploring">
-          <Link to="/listings">
-            Continue exploring
-            <ArrowRight size={18} />
-          </Link>
+        {/* Tips Card */}
+        <div className="tips-card">
+          <h4>💡 Tips for a Successful Booking</h4>
+          <ul>
+            <li>Be polite and respectful in your messages</li>
+            <li>Ask about exact pricing for your dates</li>
+            <li>Clarify amenities and house rules</li>
+            <li>Confirm check-in/check-out times</li>
+            <li>Discuss any special requests you have</li>
+            <li>Once you agree on terms, finalize outside this platform</li>
+          </ul>
         </div>
       </div>
     </div>

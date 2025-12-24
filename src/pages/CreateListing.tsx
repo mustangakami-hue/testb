@@ -3,9 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, X, CheckCircle } from 'lucide-react';
 import { getApiUrl } from '../config/api';
 import { useAuth } from '../context/AuthContext';
-import './Dashboard.css';
 import './CreateListing.css';
-import Sidebar from '../components/Sidebar';
 
 interface ListingForm {
   // Basic Info
@@ -74,7 +72,6 @@ const AMENITIES = [
 ];
 
 export default function CreateListing() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentSection, setCurrentSection] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -221,7 +218,10 @@ export default function CreateListing() {
 
         const uploadData = await uploadRes.json();
         if (Array.isArray(uploadData.data)) {
-          uploadedImages.push(...uploadData.data.map((item: Record<string, string>) => item.url));
+          // Handle both string URLs and object format
+          uploadedImages.push(...uploadData.data.map((item: string | Record<string, string>) => 
+            typeof item === 'string' ? item : item.url
+          ));
         } else if (uploadData.urls) {
           uploadedImages.push(...uploadData.urls);
         }
@@ -229,10 +229,11 @@ export default function CreateListing() {
 
       const listingData = {
         ...form,
+        pricePerNight: form.price, // Map price to pricePerNight for API
         images: uploadedImages
       };
 
-      const res = await fetch(getApiUrl('/listings'), {
+      const res = await fetch(`http://localhost:3000/api/listings/create`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -670,8 +671,6 @@ export default function CreateListing() {
 
   return (
     <div className="create-listing-container">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
       <main className="create-listing-main">
         {/* Header */}
         <header className="create-listing-header">

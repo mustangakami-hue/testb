@@ -8,7 +8,7 @@ import LoadingSpinner from '../components/LoadingSpinner';
 import '../styles/checkout.css';
 
 interface BookingDetails {
-  propertyId: string;
+  listingId: string;
   propertyTitle: string;
   propertyImage: string;
   propertyLocation: string;
@@ -44,7 +44,7 @@ export default function Checkout() {
 
       const data = await response.json();
       setBooking({
-        propertyId: data.property.id,
+        listingId: data.property.id,
         propertyTitle: data.property.title,
         propertyImage: data.property.images?.[0] || '',
         propertyLocation: data.property.location,
@@ -90,7 +90,7 @@ export default function Checkout() {
     });
   };
 
-  const handlePayment = async (provider: 'STRIPE' | 'MTN_MOMO' | 'AIRTEL_MONEY') => {
+  const handlePayment = async (provider: 'STRIPE' | 'MTN_MOBILE_MONEY' | 'AIRTEL_MONEY', details?: { phoneNumber?: string; cardNumber?: string }) => {
     if (!booking) return;
 
     setPaymentLoading(true);
@@ -107,7 +107,8 @@ export default function Checkout() {
           bookingId,
           provider,
           amount: booking.total,
-          currency: 'USD'
+          currency: 'USD',
+          ...details
         })
       });
 

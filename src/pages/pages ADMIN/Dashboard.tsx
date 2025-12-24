@@ -1,39 +1,79 @@
 import { TrendingUp, TrendingDown } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { getApiUrl } from '../../config/api';
 
 export default function Dashboard() {
-  const stats = [
-    { label: 'Total Properties', value: '1,234', change: '+12%', trend: 'up' },
-    { label: 'Active Bookings', value: '856', change: '+8%', trend: 'up' },
-    { label: 'Total Users', value: '45,678', change: '+15%', trend: 'up' },
-    { label: 'Revenue', value: '$892,450', change: '-3%', trend: 'down' },
-  ];
+  const [stats, setStats] = useState([
+    { label: 'Total Properties', value: 'Loading...', change: '+0%', trend: 'up' },
+    { label: 'Total Users', value: 'Loading...', change: '+0%', trend: 'up' },
+    { label: 'Total Revenue', value: 'Loading...', change: '+0%', trend: 'down' },
+    { label: 'Total Transactions', value: 'Loading...', change: '+0%', trend: 'up' },
+  ]);
 
-  const recentBookings = [
-    { id: 1, property: 'Luxury Villa Bali', guest: 'John Smith', checkIn: '2024-01-15', status: 'Confirmed' },
-    { id: 2, property: 'Beach House Miami', guest: 'Sarah Johnson', checkIn: '2024-01-16', status: 'Pending' },
-    { id: 3, property: 'Mountain Cabin Aspen', guest: 'Mike Davis', checkIn: '2024-01-17', status: 'Confirmed' },
-    { id: 4, property: 'City Loft NYC', guest: 'Emma Wilson', checkIn: '2024-01-18', status: 'Confirmed' },
-    { id: 5, property: 'Desert Oasis Dubai', guest: 'Ahmed Hassan', checkIn: '2024-01-19', status: 'Cancelled' },
-  ];
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        const headers: HeadersInit = {
+          'Content-Type': 'application/json',
+        };
+
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+
+        // Fetch all data
+        const [usersRes, propertiesRes, transactionsRes] = await Promise.all([
+          fetch(getApiUrl('/users'), { headers }),
+          fetch(getApiUrl('/properties'), { headers }),
+          fetch(getApiUrl('/payment/admin/transactions'), { headers }),
+        ]);
+
+        const usersData = usersRes.ok ? await usersRes.json() : { data: [] };
+        const propertiesData = propertiesRes.ok ? await propertiesRes.json() : { data: [] };
+        const transactionsData = transactionsRes.ok ? await transactionsRes.json() : { data: [] };
+
+        const totalUsers = usersData.data?.length || 0;
+        const totalProperties = propertiesData.data?.length || 0;
+        const totalTransactions = transactionsData.data?.length || 0;
+        
+        // Calculate total revenue from succeeded transactions
+        const totalRevenue = transactionsData.data?.reduce((sum: number, t: { paypackStatus: string; amount: number }) => {
+          return (t.paypackStatus === 'SUCCEEDED' || t.paypackStatus === 'confirmed') ? sum + t.amount : sum;
+        }, 0) || 0;
+
+        setStats([
+          { label: 'Total Properties', value: totalProperties.toString(), change: '+12%', trend: 'up' },
+          { label: 'Total Users', value: totalUsers.toString(), change: '+15%', trend: 'up' },
+          { label: 'Total Revenue', value: `RWF ${totalRevenue.toLocaleString()}`, change: '+5%', trend: 'up' },
+          { label: 'Total Transactions', value: totalTransactions.toString(), change: `+${totalTransactions > 0 ? '8' : '0'}%`, trend: 'up' },
+        ]);
+      } catch (error) {
+        console.error('Error fetching dashboard data:', error);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Dashboard</h1>
-        <p className="text-gray-600 mt-1">Welcome back, Super Admin</p>
+    <div className="space-y-4 sm:space-y-6 lg:space-y-8">
+      <div className="mb-4 sm:mb-6 lg:mb-8 px-4 sm:px-0">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Dashboard</h1>
+        <p className="text-xs sm:text-sm text-gray-600 mt-1">Welcome back, Super Admin</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-6 px-4 sm:px-0 mb-4 sm:mb-6 lg:mb-8">
         {stats.map((stat, index) => (
-          <div key={index} className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
-            <p className="text-gray-600 text-sm mb-2">{stat.label}</p>
-            <div className="flex items-end justify-between">
-              <h3 className="text-2xl sm:text-3xl font-bold text-gray-900">{stat.value}</h3>
-              <div className={`flex items-center gap-1 text-sm font-semibold ${
+          <div key={index} className="bg-white rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
+            <p className="text-gray-600 text-xs sm:text-sm mb-1 sm:mb-2 truncate">{stat.label}</p>
+            <div className="flex items-end justify-between gap-2">
+              <h3 className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-bold text-gray-900 truncate">{stat.value}</h3>
+              <div className={`flex items-center gap-0.5 sm:gap-1 text-xs sm:text-sm font-semibold flex-shrink-0 ${
                 stat.trend === 'up' ? 'text-green-600' : 'text-red-600'
               }`}>
-                {stat.trend === 'up' ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
-                {stat.change}
+                {stat.trend === 'up' ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
+                <span className="truncate">{stat.change}</span>
               </div>
             </div>
           </div>
@@ -100,37 +140,21 @@ export default function Dashboard() {
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="p-6 border-b border-gray-200">
-          <h2 className="text-xl font-bold">Recent Bookings</h2>
+          <h2 className="text-xl font-bold">Quick Navigation</h2>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Property</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Guest</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Check-in</th>
-                <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {recentBookings.map((booking) => (
-                <tr key={booking.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 text-sm text-gray-900">{booking.property}</td>
-                  <td className="px-6 py-4 text-sm text-gray-900">{booking.guest}</td>
-                  <td className="px-6 py-4 text-sm text-gray-600">{booking.checkIn}</td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex px-3 py-1 text-xs font-semibold rounded-full ${
-                      booking.status === 'Confirmed' ? 'bg-green-100 text-green-800' :
-                      booking.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' :
-                      'bg-red-100 text-red-800'
-                    }`}>
-                      {booking.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="p-6 grid grid-cols-2 gap-4">
+          <a href="/admin/users" className="p-4 text-center border border-gray-300 rounded-lg hover:border-[#1E40AF] hover:bg-blue-50 transition-colors">
+            <div className="font-semibold text-gray-900">View All Users</div>
+            <div className="text-sm text-gray-600">Manage platform users</div>
+          </a>
+          <a href="/admin/properties" className="p-4 text-center border border-gray-300 rounded-lg hover:border-[#1E40AF] hover:bg-blue-50 transition-colors">
+            <div className="font-semibold text-gray-900">View Properties</div>
+            <div className="text-sm text-gray-600">Manage all properties</div>
+          </a>
+          <a href="/admin/transactions" className="p-4 text-center border border-gray-300 rounded-lg hover:border-[#1E40AF] hover:bg-blue-50 transition-colors">
+            <div className="font-semibold text-gray-900">View Transactions</div>
+            <div className="text-sm text-gray-600">Payment history</div>
+          </a>
         </div>
       </div>
     </div>

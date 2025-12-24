@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Star, MapPin, Users, Bed, Bath, ChevronLeft, Heart, Share2, ChevronRight, X, Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +33,44 @@ interface Property {
     rating: number;
     comment: string;
     user: { firstName: string; lastName: string };
+    createdAt: string;
+  }[];
+  _count?: {
+    reviews: number;
+    bookings: number;
+  };
+}
+
+interface ApiListingResponse {
+  id: string;
+  title: string;
+  description: string;
+  pricePerNight: number;
+  address?: string;
+  city: string;
+  country: string;
+  bedrooms: number;
+  bathrooms: number;
+  maxGuests: number;
+  images: string[];
+  status: string;
+  isFeatured: boolean;
+  host: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    photo?: string;
+  };
+  amenities: {
+    amenity: {
+      name: string;
+    };
+  }[];
+  reviews: {
+    id: string;
+    overallRating: number;
+    publicReview: string;
+    guest: { firstName: string; lastName: string };
     createdAt: string;
   }[];
   _count?: {
@@ -88,20 +126,73 @@ export default function PropertyDetail() {
 
   const fetchProperty = useCallback(async () => {
     try {
-      const res = await fetch(getApiUrl(`/properties/${id}`));
+      const endpoint = getApiUrl(`/listings/${id}`);
+      console.log('Fetching property from:', endpoint);
+      
+      const res = await fetch(endpoint);
+      console.log('Response status:', res.status);
+      
       if (res.ok) {
-        const data = await res.json();
-        setProperty(data);
-      } else {
-        const fallback = fallbackProperties.find(p => p.id === id);
-        if (fallback) {
-          setProperty(fallback as Property);
+        const responseData = await res.json();
+        console.log('Raw response:', responseData);
+        
+        // Handle both direct data and wrapped response (IResponse<TListing>)
+        const data: ApiListingResponse = responseData.data || responseData;
+        
+        if (!data || !data.id) {
+          console.error('Invalid property data:', data);
+          throw new Error('Invalid property data from server');
         }
+        
+        console.log('Transformed property:', data);
+        const transformedProperty: Property = {
+          id: data.id,
+          title: data.title,
+          description: data.description,
+          price: data.pricePerNight,
+          location: `${data.city}, ${data.country}`,
+          address: data.address || '',
+          city: data.city,
+          country: data.country,
+          bedrooms: data.bedrooms,
+          bathrooms: data.bathrooms,
+          maxGuests: data.maxGuests,
+          amenities: data.amenities?.map(a => a.amenity.name) || [],
+          images: data.images,
+          status: data.status,
+          featured: data.isFeatured,
+          host: {
+            id: data.host.id,
+            firstName: data.host.firstName,
+            lastName: data.host.lastName,
+            avatar: data.host.photo,
+          },
+          reviews: data.reviews?.map(review => ({
+            id: review.id,
+            rating: review.overallRating,
+            comment: review.publicReview,
+            user: {
+              firstName: review.guest.firstName,
+              lastName: review.guest.lastName,
+            },
+            createdAt: review.createdAt,
+          })) || [],
+          _count: data._count,
+        };
+        setProperty(transformedProperty);
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        console.error('API error:', res.status, errorData);
+        throw new Error(`Property not found: ${res.status}`);
       }
-    } catch {
+    } catch (error) {
+      console.error('Error fetching property:', error);
+      // Try fallback data
       const fallback = fallbackProperties.find(p => p.id === id);
       if (fallback) {
         setProperty(fallback as Property);
+      } else {
+        setProperty(null); // Show error state
       }
     } finally {
       setLoading(false);
@@ -173,7 +264,7 @@ export default function PropertyDetail() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
-          propertyId: id,
+          listingId: id,
           checkIn,
           checkOut,
           guests
@@ -185,11 +276,28 @@ export default function PropertyDetail() {
         setBookingRef(booking.id);
         setBookingSuccess(true);
         setTimeout(() => {
-          navigate('/dashboard/reservations');
-        }, 3000);
+          // Redirect to user messages page for negotiation instead of checkout
+          navigate(`/user/messages`, { 
+            state: { 
+              bookingId: booking.id,
+              hostId: property?.host.id,
+              listingId: id,
+              propertyTitle: property?.title,
+              propertyImage: property?.images?.[0],
+              checkIn,
+              checkOut,
+              guests,
+              nights: calculateNights(),
+              pricePerNight: property?.price || 0,
+              total: calculateTotal(),
+              hostName: `${property?.host.firstName} ${property?.host.lastName}`
+            } 
+          });
+        }, 1000);
       } else {
         const data = await res.json();
-        setBookingError(data.error || 'Booking failed. Please try again.');
+        console.error('❌ Booking error response:', data);
+        setBookingError(data.error || data.message || 'Booking failed. Please try again.');
       }
     } catch {
       setBookingError('Something went wrong. Please try again.');
@@ -226,8 +334,8 @@ export default function PropertyDetail() {
     }
   };
 
-  const getAverageRating = () => {
-    if (!property?.reviews?.length) return 4.9;
+  const getAverageRating = (): string => {
+    if (!property?.reviews?.length) return '4.9';
     const sum = property.reviews.reduce((acc, r) => acc + r.rating, 0);
     return (sum / property.reviews.length).toFixed(2);
   };
@@ -248,8 +356,13 @@ export default function PropertyDetail() {
       <div className="property-detail">
         <div className="not-found">
           <h2>Property not found</h2>
+          <p>The property you're looking for doesn't exist or has been removed.</p>
+          <p style={{ fontSize: '12px', color: '#666', marginTop: '10px' }}>ID: {id}</p>
           <button onClick={() => navigate('/listings')} className="btn-primary">
             Browse Listings
+          </button>
+          <button onClick={() => navigate(-1)} className="btn-secondary" style={{ marginLeft: '10px' }}>
+            Go Back
           </button>
         </div>
       </div>
@@ -339,9 +452,32 @@ export default function PropertyDetail() {
       {/* Main Content with Tabs and Sidebar */}
       <div className="property-content-luxury">
         <div className="property-main">
+          {/* What This Place Offers - Key Features */}
+          <div className="property-highlights-section">
+            <h2>What this place offers</h2>
+            <div className="highlights-grid">
+              <div className="highlight-item">
+                <Users size={20} />
+                <span><strong>{property.maxGuests}</strong> guests</span>
+              </div>
+              <div className="highlight-item">
+                <Bed size={20} />
+                <span><strong>{property.bedrooms}</strong> bedrooms</span>
+              </div>
+              <div className="highlight-item">
+                <Bath size={20} />
+                <span><strong>{property.bathrooms}</strong> bathrooms</span>
+              </div>
+              <div className="highlight-item">
+                <MapPin size={20} />
+                <span>{property.city}</span>
+              </div>
+            </div>
+          </div>
+
           {/* Tab Navigation */}
           <div className="property-tabs-luxury">
-            {['overview', 'amenities', 'package', 'rates', 'calendar'].map(tab => (
+            {['overview', 'amenities', 'package', 'rates', 'reviews'].map(tab => (
               <button
                 key={tab}
                 className={`tab-button-luxury ${activeTab === tab ? 'active' : ''}`}
@@ -351,7 +487,7 @@ export default function PropertyDetail() {
                 {tab === 'amenities' && 'Amenities'}
                 {tab === 'package' && 'Package'}
                 {tab === 'rates' && 'Rates'}
-                {tab === 'calendar' && 'Calendar'}
+                {tab === 'reviews' && 'Reviews'}
               </button>
             ))}
           </div>
@@ -381,6 +517,30 @@ export default function PropertyDetail() {
                       <Bath size={20} />
                       <span><strong>{property.bathrooms}</strong> bathrooms</span>
                     </div>
+                  </div>
+                </div>
+
+                <div className="property-about">
+                  <h2>House Rules</h2>
+                  <ul style={{ paddingLeft: '20px', color: 'var(--text-light)' }}>
+                    <li>Check-in: After 3:00 PM</li>
+                    <li>Check-out: Before 11:00 AM</li>
+                    <li>No smoking inside the property</li>
+                    <li>Pets allowed (additional fees may apply)</li>
+                    <li>Quiet hours: 10:00 PM - 8:00 AM</li>
+                  </ul>
+                </div>
+
+                <div className="property-about">
+                  <h2>Location & Getting Around</h2>
+                  <div style={{ marginTop: '16px', padding: '16px', background: '#f8f9fa', borderRadius: '8px' }}>
+                    <p><strong>{property.address}</strong></p>
+                    <p style={{ color: 'var(--text-light)', marginTop: '8px', fontSize: '14px' }}>
+                      {property.city}, {property.country}
+                    </p>
+                    <p style={{ color: 'var(--text-light)', marginTop: '12px', fontSize: '13px' }}>
+                      📍 {property.location}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -509,6 +669,50 @@ export default function PropertyDetail() {
                 </div>
               </div>
             )}
+
+            {/* Reviews Tab */}
+            {activeTab === 'reviews' && (
+              <div className="reviews-section">
+                <div className="reviews-header">
+                  <div className="reviews-summary">
+                    <div className="rating-display">
+                      <span className="rating-number">{getAverageRating()}</span>
+                      <div className="star-display">
+                        {[...Array(5)].map((_, i) => (
+                          <Star key={i} size={18} fill={i < Math.round(parseFloat(getAverageRating())) ? '#ffc107' : '#e0e0e0'} color="#ffc107" />
+                        ))}
+                      </div>
+                      <span className="review-count-text">{property._count?.reviews || property.reviews?.length || 0} reviews</span>
+                    </div>
+                  </div>
+                </div>
+
+                {property.reviews && property.reviews.length > 0 ? (
+                  <div className="reviews-list">
+                    {property.reviews.map((review, idx) => (
+                      <div key={idx} className="review-item">
+                        <div className="review-header">
+                          <div>
+                            <h4>{review.user?.firstName} {review.user?.lastName}</h4>
+                            <div className="review-rating">
+                              {[...Array(5)].map((_, i) => (
+                                <Star key={i} size={14} fill={i < review.rating ? '#ffc107' : '#e0e0e0'} color="#ffc107" />
+                              ))}
+                            </div>
+                          </div>
+                          <span className="review-date">{new Date(review.createdAt).toLocaleDateString()}</span>
+                        </div>
+                        <p className="review-text">{review.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-light)' }}>
+                    <p>No reviews yet. Be the first to review this property!</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -592,6 +796,31 @@ export default function PropertyDetail() {
               </div>
             </>
           )}
+
+          {/* Host Information Card */}
+          <div className="host-card-luxury">
+            <h3>Meet your host</h3>
+            <div className="host-profile">
+              <div className="host-avatar">
+                {property.host?.avatar ? (
+                  <img src={property.host.avatar} alt={`${property.host.firstName} ${property.host.lastName}`} />
+                ) : (
+                  <div className="avatar-placeholder">{property.host?.firstName?.charAt(0)}</div>
+                )}
+              </div>
+              <div className="host-info">
+                <h4>{property.host?.firstName} {property.host?.lastName}</h4>
+                <div className="host-badge">
+                  <Star size={14} fill="#ffc107" color="#ffc107" />
+                  <span>Verified Host</span>
+                </div>
+                <p style={{ fontSize: '13px', color: 'var(--text-light)', marginTop: '8px' }}>
+                  Joined 2+ years ago · {property._count?.bookings || 0} bookings
+                </p>
+              </div>
+            </div>
+            <button className="contact-host-btn">Message Host</button>
+          </div>
         </div>
       </div>
 

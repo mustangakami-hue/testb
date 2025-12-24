@@ -1,28 +1,93 @@
-.booking-confirmation {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 2rem;
+/* Main Page */
+.booking-confirmation-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  padding: 1rem;
 }
 
-.confirmation-header {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.confirmation-icon {
-  width: 64px;
-  height: 64px;
-  background-color: #10b981;
-  border-radius: 50%;
+/* Header */
+.booking-confirmation-header {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin: 0 auto 1rem;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
 }
 
-.confirmation-details {
+@media (min-width: 640px) {
+  .booking-confirmation-header {
+    margin-bottom: 2.5rem;
+  }
+}
+
+.booking-confirmation-header .back-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   background: white;
-  border-radius: 1rem;
-  padding: 1.5rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e5e7eb;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #333;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  font-size: 0.9rem;
+}
+
+.booking-confirmation-header .back-btn:hover {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+  transform: translateX(-4px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+@media (min-width: 640px) {
+  .booking-confirmation-header .back-btn {
+    padding: 0.7rem 1.2rem;
+    font-size: 1rem;
+  }
+}
+
+.header-content {
+  flex: 1;
+}
+
+.booking-confirmation-header h1 {
+  font-size: 1.5rem;
+  color: #1e3a8a;
+  margin: 0 0 0.25rem 0;
+  font-weight: 700;
+}
+
+.booking-confirmation-header p {
+  color: #666;
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .booking-confirmation-header h1 {
+    font-size: 1.75rem;
+  }
+}
+
+/* Container */
+.booking-confirmation-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .booking-confirmation-container {
+    grid-template-columns: 2fr 1fr;
+    gap: 2rem;
+  }
 }

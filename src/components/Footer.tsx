@@ -9,11 +9,14 @@ import {
   Phone
 } from 'lucide-react';
 import logo from '@assets/IRU_Voyage_1765463194437.png';
+import AITravelChatBot from './AITravelChatBot';
 import './Footer.css';
 
 export default function Footer() {
   return (
-    <footer className="footer">
+    <>
+      <AITravelChatBot />
+      <footer className="footer">
       <div className="footer-container">
         <div className="footer-top">
           <div className="footer-brand">
@@ -89,9 +92,22 @@ export default function Footer() {
 
           <div className="footer-links">
             <div className="footer-column">
+              <h4>Popular Destinations</h4>
+              <ul>
+                <li><Link to="/destinations?continent=Europe">Europe</Link></li>
+                <li><Link to="/destinations?continent=Asia">Asia</Link></li>
+                <li><Link to="/destinations?continent=Africa">Africa</Link></li>
+                <li><Link to="/destinations?continent=Americas">Americas</Link></li>
+                <li><Link to="/destinations?continent=Oceania">Oceania</Link></li>
+                <li><Link to="/destinations">All Destinations</Link></li>
+              </ul>
+            </div>
+
+            <div className="footer-column">
               <h4>Support</h4>
               <ul>
                 <li><Link to="/help">Help Center</Link></li>
+                <li><Link to="/contact">Contact Us</Link></li>
                 <li><Link to="/safety">Safety Information</Link></li>
                 <li><Link to="/help">Cancellation Options</Link></li>
                 <li><Link to="/help">COVID-19 Response</Link></li>
@@ -148,5 +164,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }

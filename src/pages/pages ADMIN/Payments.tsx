@@ -45,24 +45,24 @@ export default function Payments() {
   ];
 
   return (
-    <div>
-      <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Payments</h1>
-        <p className="text-gray-600 mt-1">Transaction history and financial overview</p>
+    <div className="p-4 sm:p-6 lg:p-8">
+      <div className="mb-4 sm:mb-6 lg:mb-8">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Payments</h1>
+        <p className="text-xs sm:text-sm text-gray-600 mt-1">Transaction history and financial overview</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
+        <div className="bg-white rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-gray-600 text-sm">Total Revenue</p>
-            <TrendingUp className="text-green-500" size={20} />
+            <p className="text-gray-600 text-xs sm:text-sm">Total Revenue</p>
+            <TrendingUp className="text-green-500" size={18} />
           </div>
-          <h3 className="text-3xl font-bold text-gray-900">$892,450</h3>
-          <p className="text-green-600 text-sm mt-2">+12% from last month</p>
+          <h3 className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900 truncate">$892,450</h3>
+          <p className="text-green-600 text-xs sm:text-sm mt-2">+12% from last month</p>
         </div>
-        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
+        <div className="bg-white rounded-xl p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-200">
           <div className="flex items-center justify-between mb-2">
-            <p className="text-gray-600 text-sm">This Month</p>
+            <p className="text-gray-600 text-xs sm:text-sm">This Month</p>
             <CreditCard className="text-[#1E40AF]" size={20} />
           </div>
           <h3 className="text-3xl font-bold text-gray-900">$78,420</h3>

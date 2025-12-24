@@ -1,162 +1,114 @@
-import { User, Bell, Lock, CreditCard, Globe, HelpCircle } from 'lucide-react';
+import { User, Bell, Shield, CreditCard, Globe, Moon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 function Settings() {
+  const navigate = useNavigate();
+
+  const settingsSections = [
+    {
+      id: 'profile',
+      title: 'Profile Settings',
+      icon: User,
+      description: 'Update your personal information and profile details',
+      route: '/host/profile',
+    },
+    {
+      id: 'notifications',
+      title: 'Notifications',
+      icon: Bell,
+      description: 'Manage your notification preferences',
+      route: '/host/notifications',
+    },
+    {
+      id: 'security',
+      title: 'Security',
+      icon: Shield,
+      description: 'Change password and security settings',
+      route: '/host/security',
+    },
+    {
+      id: 'payments',
+      title: 'Payment Methods',
+      icon: CreditCard,
+      description: 'Manage your payout methods and banking information',
+      route: '/host/payments',
+    },
+    {
+      id: 'preferences',
+      title: 'Preferences',
+      icon: Globe,
+      description: 'Language, currency, and other preferences',
+      route: '/host/preferences',
+    },
+  ];
+
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900">Settings</h1>
-        <p className="text-gray-600 mt-1">Manage your account and preferences</p>
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">Settings</h1>
+        <p className="text-xs sm:text-sm text-gray-600 mt-1">Manage your account settings and preferences</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#1e40af] rounded-lg flex items-center justify-center">
-                <User size={20} className="text-white" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900">Profile Information</h2>
-            </div>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">First Name</label>
-                  <input
-                    type="text"
-                    defaultValue="Host"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e40af]"
-                  />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {settingsSections.map((section) => {
+          const IconComponent = section.icon;
+          return (
+            <div key={section.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-12 h-12 bg-[#1e40af] rounded-lg flex items-center justify-center">
+                  <IconComponent size={24} className="text-white" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
-                  <input
-                    type="text"
-                    defaultValue="Name"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e40af]"
-                  />
+                  <h3 className="text-lg font-semibold text-gray-900">{section.title}</h3>
                 </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                <input
-                  type="email"
-                  defaultValue="host@iruvoyage.com"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e40af]"
-                />
+              <p className="text-gray-600 text-sm leading-relaxed">{section.description}</p>
+              <div className="mt-4">
+                <button 
+                  onClick={() => navigate((section as { route: string }).route)}
+                  className="w-full px-4 py-2 bg-[#1e40af] text-white rounded-lg hover:bg-[#1e3a8a] transition-colors font-medium cursor-pointer"
+                >
+                  Manage
+                </button>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
-                <input
-                  type="tel"
-                  defaultValue="+1 234 567 8900"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#1e40af]"
-                />
-              </div>
-              <button className="px-6 py-2 bg-[#1e40af] text-white rounded-lg hover:bg-[#1e3a8a] transition-colors font-medium">
-                Save Changes
-              </button>
             </div>
-          </div>
+          );
+        })}
+      </div>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-10 h-10 bg-[#1e40af] rounded-lg flex items-center justify-center">
-                <Bell size={20} className="text-white" />
-              </div>
-              <h2 className="text-xl font-bold text-gray-900">Notifications</h2>
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 className="text-xl font-semibold text-gray-900 mb-6">Quick Actions</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <button className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left">
+            <div className="flex items-center gap-3 mb-2">
+              <Moon size={20} className="text-gray-600" />
+              <span className="font-medium text-gray-900">Dark Mode</span>
             </div>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between py-3 border-b border-gray-200">
-                <div>
-                  <p className="font-medium text-gray-900">New Booking Alerts</p>
-                  <p className="text-sm text-gray-500">Get notified when you receive a new booking</p>
-                </div>
-                <label className="relative inline-block w-12 h-6">
-                  <input type="checkbox" defaultChecked className="sr-only peer" />
-                  <span className="absolute inset-0 bg-gray-300 rounded-full peer-checked:bg-[#1e40af] transition-colors cursor-pointer"></span>
-                  <span className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-6 cursor-pointer"></span>
-                </label>
-              </div>
-              <div className="flex items-center justify-between py-3 border-b border-gray-200">
-                <div>
-                  <p className="font-medium text-gray-900">Message Notifications</p>
-                  <p className="text-sm text-gray-500">Get notified about new messages from guests</p>
-                </div>
-                <label className="relative inline-block w-12 h-6">
-                  <input type="checkbox" defaultChecked className="sr-only peer" />
-                  <span className="absolute inset-0 bg-gray-300 rounded-full peer-checked:bg-[#1e40af] transition-colors cursor-pointer"></span>
-                  <span className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-6 cursor-pointer"></span>
-                </label>
-              </div>
-              <div className="flex items-center justify-between py-3">
-                <div>
-                  <p className="font-medium text-gray-900">Review Reminders</p>
-                  <p className="text-sm text-gray-500">Get reminded to respond to guest reviews</p>
-                </div>
-                <label className="relative inline-block w-12 h-6">
-                  <input type="checkbox" className="sr-only peer" />
-                  <span className="absolute inset-0 bg-gray-300 rounded-full peer-checked:bg-[#1e40af] transition-colors cursor-pointer"></span>
-                  <span className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-6 cursor-pointer"></span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </div>
+            <p className="text-sm text-gray-600">Toggle dark theme</p>
+          </button>
 
-        <div className="space-y-6">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#1e40af] rounded-lg flex items-center justify-center">
-                <Lock size={20} className="text-white" />
-              </div>
-              <h3 className="font-bold text-gray-900">Security</h3>
+          <button className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left">
+            <div className="flex items-center gap-3 mb-2">
+              <Shield size={20} className="text-gray-600" />
+              <span className="font-medium text-gray-900">Privacy</span>
             </div>
-            <button className="w-full px-4 py-3 bg-gray-100 text-gray-900 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">
-              Change Password
-            </button>
-          </div>
+            <p className="text-sm text-gray-600">Privacy settings</p>
+          </button>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#1e40af] rounded-lg flex items-center justify-center">
-                <CreditCard size={20} className="text-white" />
-              </div>
-              <h3 className="font-bold text-gray-900">Payment Methods</h3>
+          <button className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-left">
+            <div className="flex items-center gap-3 mb-2">
+              <Globe size={20} className="text-gray-600" />
+              <span className="font-medium text-gray-900">Language</span>
             </div>
-            <button className="w-full px-4 py-3 bg-gray-100 text-gray-900 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">
-              Manage Payouts
-            </button>
-          </div>
+            <p className="text-sm text-gray-600">Change language</p>
+          </button>
 
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#1e40af] rounded-lg flex items-center justify-center">
-                <Globe size={20} className="text-white" />
-              </div>
-              <h3 className="font-bold text-gray-900">Language & Region</h3>
+          <button className="p-4 border border-gray-200 rounded-lg hover:bg-red-50 border-red-200 text-left">
+            <div className="flex items-center gap-3 mb-2">
+              <span className="font-medium text-red-600">Delete Account</span>
             </div>
-            <select className="w-full px-4 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1e40af]">
-              <option>English (US)</option>
-              <option>Spanish</option>
-              <option>French</option>
-              <option>German</option>
-            </select>
-          </div>
-
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 bg-[#1e40af] rounded-lg flex items-center justify-center">
-                <HelpCircle size={20} className="text-white" />
-              </div>
-              <h3 className="font-bold text-gray-900">Help & Support</h3>
-            </div>
-            <button className="w-full px-4 py-3 bg-gray-100 text-gray-900 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium mb-2">
-              Help Center
-            </button>
-            <button className="w-full px-4 py-3 bg-gray-100 text-gray-900 rounded-lg hover:bg-gray-200 transition-colors text-sm font-medium">
-              Contact Support
-            </button>
-          </div>
+            <p className="text-sm text-red-600">Permanently delete</p>
+          </button>
         </div>
       </div>
     </div>

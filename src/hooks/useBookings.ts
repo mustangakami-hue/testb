@@ -28,7 +28,7 @@ interface Booking {
 }
 
 interface CreateBookingData {
-  propertyId: string;
+  listingId: string;
   checkIn: string;
   checkOut: string;
   guests: number;
@@ -41,22 +41,29 @@ export function useBookings() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchBookings = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     setError(null);
 
     try {
       const response = await fetch(getApiUrl('/bookings'), {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { 
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        }
       });
-      const data = await response.json();
-
+      
       if (!response.ok) {
+        const data = await response.json();
         throw new Error(data.error || 'Failed to fetch bookings');
       }
 
-      setBookings(data);
+      const data = await response.json();
+      setBookings(Array.isArray(data) ? data : data.data || []);
     } catch (err: unknown) {
       setError((err as Error).message || 'An error occurred');
     } finally {

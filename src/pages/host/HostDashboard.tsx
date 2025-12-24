@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import Layout from '../../components/components host/Layout';
 
 export default function HostDashboard() {
-  const [currentPage, setCurrentPage] = useState('overview');
+  const [currentPage] = useState('overview');
 
   const renderPageContent = () => {
     switch (currentPage) {
@@ -87,8 +86,8 @@ export default function HostDashboard() {
   };
 
   return (
-    <Layout currentPage={currentPage} onPageChange={setCurrentPage}>
+    <div className="host-dashboard">
       {renderPageContent()}
-    </Layout>
+    </div>
   );
 }

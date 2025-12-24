@@ -23,6 +23,9 @@ import Privacy from './pages/Privacy';
 import Terms from './pages/Terms';
 import Hosting from './pages/Hosting';
 import Pricing from './pages/Pricing';
+import PlanPayment from './pages/PlanPayment';
+import PlanConfirmation from './pages/PlanConfirmation';
+import PlanPaymentWaiting from './pages/PlanPaymentWaiting';
 import HostOnboarding from './pages/HostOnboarding';
 import HostDashboard from './pages/host/HostDashboard';
 import Experiences from './pages/Experiences';
@@ -91,6 +94,9 @@ function App() {
               <Route path="/terms" element={<Terms />} />
               <Route path="/hosting" element={<Hosting />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/plan-payment" element={<PlanPayment />} />
+              <Route path="/plan-confirmation" element={<PlanConfirmation />} />
+              <Route path="/plan-payment-waiting" element={<PlanPaymentWaiting />} />
             </Route>
             
             <Route element={<AuthLayout />}>

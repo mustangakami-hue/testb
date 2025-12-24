@@ -7,7 +7,6 @@ import {
   Mail,
   Languages,
   Shield,
-  DollarSign,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -365,36 +364,16 @@ const HostOnboarding: React.FC = () => {
         if (!selfieResponse.ok) throw new Error("Failed to upload selfie");
       }
 
-      // Step 7: Setup payout
-      const payoutData =
-        form.payoutMethod === "BANK_TRANSFER"
-          ? {
-              paymentMethod: "BANK_TRANSFER",
-              bankName: form.bankName,
-              accountNumber: form.bankAccount,
-              accountHolderName: form.accountHolder,
-            }
-          : {
-              paymentMethod: "MOBILE_MONEY",
-              mobileMoneyNumber: form.mobileMoneyNumber,
-            };
+      // Upgrade user role from GUEST to HOST
+      const roleResponse = await fetch(getApiUrl("/auth/become-host"), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-      const payoutResponse = await fetch(
-        getApiUrl("/host-payout/account"),
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payoutData),
-        }
-      );
-
-      if (!payoutResponse.ok) {
-        const errorData = await payoutResponse.json();
-        throw new Error(errorData.error || "Failed to setup payout");
-      }
+      if (!roleResponse.ok) throw new Error("Failed to upgrade to host");
 
       setSuccess(true);
       setTimeout(() => {
@@ -725,77 +704,7 @@ const HostOnboarding: React.FC = () => {
         </div>
       ),
     },
-    {
-      title: "Payout Setup",
-      icon: <DollarSign size={24} />,
-      description: "Configure your payment method",
-      content: (
-        <div className="step-content-inner">
-          <h3>Payout Method</h3>
-          <div className="form-group">
-            <label>Payment Method *</label>
-            <select
-              name="payoutMethod"
-              value={form.payoutMethod}
-              onChange={handleInputChange}
-            >
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="MOBILE_MONEY">Mobile Money</option>
-            </select>
-          </div>
 
-          {form.payoutMethod === "BANK_TRANSFER" ? (
-            <>
-              <div className="form-group">
-                <label>Bank Name *</label>
-                <input
-                  type="text"
-                  name="bankName"
-                  placeholder="Your bank name"
-                  value={form.bankName}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>Account Number *</label>
-                <input
-                  type="text"
-                  name="bankAccount"
-                  placeholder="Account number"
-                  value={form.bankAccount}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>Account Holder Name *</label>
-                <input
-                  type="text"
-                  name="accountHolder"
-                  placeholder="Full name on account"
-                  value={form.accountHolder}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
-            </>
-          ) : (
-            <div className="form-group">
-              <label>Mobile Money Number *</label>
-              <input
-                type="tel"
-                name="mobileMoneyNumber"
-                placeholder="+1234567890"
-                value={form.mobileMoneyNumber}
-                onChange={handleInputChange}
-                required
-              />
-            </div>
-          )}
-        </div>
-      ),
-    },
   ];
 
   return (
@@ -829,7 +738,7 @@ const HostOnboarding: React.FC = () => {
         )}
 
         {/* Current Step */}
-        <form onSubmit={step === 7 ? handleSubmit : (e) => { e.preventDefault(); handleNext(); }}>
+        <form onSubmit={step === 6 ? handleSubmit : (e) => { e.preventDefault(); handleNext(); }}>
           <div className="step-header">
             <span className="step-icon">{steps[step - 1].icon}</span>
             <div>

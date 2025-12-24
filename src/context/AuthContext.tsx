@@ -9,7 +9,9 @@ interface User {
   role: 'CLIENT' | 'HOST' | 'ADMIN' | 'AGENT';
   roles?: string[];
   avatar?: string;
+  photo?: string;
   phone?: string;
+  phoneNumber?: string;
   isVerified: boolean;
 }
 
@@ -21,6 +23,7 @@ interface AuthContextType {
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
   updateUser: (data: Partial<User>) => void;
+  refreshUser: () => Promise<void>;
 }
 
 interface RegisterData {
@@ -41,6 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const checkAuth = async () => {
       const storedToken = localStorage.getItem('token');
+      const storedUser = localStorage.getItem('user');
+      
+      if (storedUser) {
+        try {
+          const userData = JSON.parse(storedUser);
+          setUser(userData);
+        } catch {
+          // Invalid JSON, clear it
+          localStorage.removeItem('user');
+        }
+      }
+      
       if (storedToken) {
         try {
           const res = await fetch(getApiUrl('/auth/me'), {
@@ -54,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                                roles.includes('AGENT') ? 'AGENT' :
                                roles.includes('HOST') ? 'HOST' : 'CLIENT';
             
-            setUser({
+            const updatedUser = {
               id: userData.id,
               email: userData.email,
               firstName: userData.firstName,
@@ -62,16 +77,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               role: primaryRole,
               roles: roles,
               avatar: userData.photo,
+              photo: userData.photo,
               phone: userData.phoneNumber,
               isVerified: userData.isVerified || false
-            });
+            };
+            setUser(updatedUser);
+            // Update localStorage with latest data
+            localStorage.setItem('user', JSON.stringify(updatedUser));
             setToken(storedToken);
           } else {
             localStorage.removeItem('token');
+            localStorage.removeItem('user');
             setToken(null);
           }
         } catch {
           localStorage.removeItem('token');
+          localStorage.removeItem('user');
           setToken(null);
         }
       }
@@ -107,12 +128,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       role: primaryRole as 'CLIENT' | 'HOST' | 'ADMIN' | 'AGENT',
       roles: roles,
       avatar: data.photo,
+      photo: data.photo,
       isVerified: true
     };
     
     setUser(userData);
     setToken(data.token);
     localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(userData));
     
     return userData;
   };
@@ -160,16 +183,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
     setToken(null);
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
   };
 
   const updateUser = (data: Partial<User>) => {
     if (user) {
-      setUser({ ...user, ...data });
+      const updatedUser = { 
+        ...user, 
+        ...data,
+        // Ensure photo/avatar stay in sync
+        avatar: data.photo || data.avatar || user.avatar,
+        photo: data.photo || data.avatar || user.photo,
+      };
+      setUser(updatedUser);
+      // Store updated user in localStorage for persistence
+      localStorage.setItem('user', JSON.stringify(updatedUser));
+    }
+  };
+
+  const refreshUser = async () => {
+    if (!token || !user?.id) return;
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'https://iru-voyage-be-production.up.railway.app/api'}/users/${user.id}`, {
+        method: 'GET',
+        headers: { 
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        const userData = data.data || data;
+        console.log('📸 User refreshed from API:', userData);
+        updateUser(userData);
+      }
+    } catch (err) {
+      console.error('Failed to refresh user:', err);
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, token, isLoading, login, register, logout, updateUser, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );
